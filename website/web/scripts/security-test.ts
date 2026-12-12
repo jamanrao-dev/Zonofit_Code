@@ -12,13 +12,14 @@
  *  6. Function bundles      – the Vercel and Netlify entry files still compile with esbuild.
  */
 import { readFileSync, readdirSync, statSync, existsSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { build as esbuild } from 'esbuild';
 import { SECURITY_HEADERS } from '../src/config/headers';
 import { COMING_SOON_CITIES, LIVE_CITIES } from '../src/config/site';
-import { handleSuggest, neutralise, type SuggestResponse } from '../src/server/suggest-core';
+import { clientIp, handleSuggest, neutralise, type SuggestResponse } from '../src/server/suggest-core';
 import type { GymsFile } from '../src/types';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -141,6 +142,30 @@ ok(errBodies.every(b => !/stack|Error:|at |\.mjs|\.ts/.test(b)), 'error response
 ok(statSync(env.SUGGEST_DEV_LOG).size > 0 && !read(env.SUGGEST_DEV_LOG).includes('<'), 'nothing with "<" ever reached storage');
 const noBackend = await handleSuggest({ method: 'POST', ip: '1.2.3.4', headers: { origin: ORIGIN, 'content-type': 'application/json' }, rawBody: JSON.stringify(good()) }, { ALLOWED_ORIGINS: ORIGIN });
 ok(noBackend.status === 502 && !/APPS_SCRIPT/.test(noBackend.body), 'missing backend config → generic 502, no env names leaked');
+ok(clientIp({ 'x-real-ip': '', 'x-forwarded-for': '203.0.113.1, 10.0.0.1' }, '1.2.3.4') === '203.0.113.1', 'clientIp skips empty headers and picks left-most x-forwarded-for');
+ok(clientIp({ 'cf-connecting-ip': '198.51.100.7' }, '1.2.3.4') === '198.51.100.7', 'clientIp reads cf-connecting-ip');
+ok(clientIp({}, '1.2.3.4') === '1.2.3.4', 'clientIp uses fallback when proxy headers are absent');
+{
+  const received: Array<Record<string, unknown>> = [];
+  const apiSrv = createServer(async (req, res) => {
+    const chunks: Buffer[] = [];
+    for await (const c of req) chunks.push(c as Buffer);
+    received.push(JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<string, unknown>);
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ ok: true }));
+  });
+  await new Promise<void>(resolveListen => apiSrv.listen(0, '127.0.0.1', () => resolveListen()));
+  try {
+    const addr = apiSrv.address() as { port: number };
+    const apiRes = await handleSuggest(
+      { method: 'POST', ip: '1.2.3.5', headers: { origin: ORIGIN, 'content-type': 'application/json' }, rawBody: JSON.stringify(good()) },
+      { ALLOWED_ORIGINS: ORIGIN, SUGGEST_API_URL: `http://127.0.0.1:${addr.port}/api/feedback/gym-suggestion` },
+    );
+    ok(apiRes.status === 200 && received.length === 1 && received[0]?.gymName === 'Gold Gym' && received[0]?.consent === true, 'SUGGEST_API_URL fallback saves suggestion when Apps Script is unset');
+  } finally {
+    await new Promise<void>(resolveClose => apiSrv.close(() => resolveClose()));
+  }
+}
 rmSync(env.SUGGEST_DEV_LOG, { force: true });
 
 console.log('\n5. HTTP tests (dev server)');
