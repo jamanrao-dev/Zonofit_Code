@@ -18,7 +18,7 @@
         "db:reset": "prisma migrate reset",
         "db:seed": "ts-node prisma/seed.ts",
         "rotate-admin": "ts-node src/scripts/rotateAdminPassword.ts",
-        "test": "node --test test/security.test.cjs test/gst.test.cjs test/invoicePdf.test.cjs test/invoiceCases.test.cjs test/visitMath.test.cjs test/launchSheet.test.cjs test/launchGameResult.test.cjs test/launchReferral.test.cjs test/referralRewards.test.cjs test/earlyAccess.test.cjs test/pluralSignature.test.cjs test/geofence.test.cjs test/routeContract.test.cjs test/economyMetrics.test.cjs test/creatorCodes.test.cjs test/deleteAccount.test.cjs"
+        "test": "node --test test/security.test.cjs test/gst.test.cjs test/invoicePdf.test.cjs test/invoiceCases.test.cjs test/visitMath.test.cjs test/launchSheet.test.cjs test/launchGameResult.test.cjs test/launchReferral.test.cjs test/referralRewards.test.cjs test/earlyAccess.test.cjs test/pluralSignature.test.cjs test/geofence.test.cjs test/routeContract.test.cjs test/economyMetrics.test.cjs test/creatorCodes.test.cjs test/deleteAccount.test.cjs test/gymSuggestions.test.cjs"
     },
     "dependencies": {
         "@prisma/client": "^6.9.0",

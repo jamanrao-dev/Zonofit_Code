@@ -764,6 +764,18 @@ model FeatureFeedback {
   @@map("feature_feedback")
 }
 
+model GymSuggestion {
+  id          String   @id @default(uuid())
+  gymName     String   @db.VarChar(120)
+  area        String   @db.VarChar(120)
+  suggestedBy String   @default("") @db.VarChar(120)
+  contact     String   @default("") @db.VarChar(80)
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("gym_suggestions")
+}
+
 // ─────────────────────────────────────────────
 // NOTIFICATIONS
 // ─────────────────────────────────────────────

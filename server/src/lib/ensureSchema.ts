@@ -286,6 +286,16 @@ const STATEMENTS = [
   "ALTER TABLE `system_settings` ADD COLUMN `androidMinVersionCode` INTEGER NOT NULL DEFAULT 1",
   "ALTER TABLE `system_settings` ADD COLUMN `androidLatestVersionName` VARCHAR(32) NOT NULL DEFAULT '1.0.0'",
   "ALTER TABLE `system_settings` ADD COLUMN `androidUpdateNotes` TEXT NULL",
+  `CREATE TABLE IF NOT EXISTS \`gym_suggestions\` (
+    \`id\` VARCHAR(191) NOT NULL,
+    \`gymName\` VARCHAR(120) NOT NULL,
+    \`area\` VARCHAR(120) NOT NULL,
+    \`suggestedBy\` VARCHAR(120) NOT NULL DEFAULT '',
+    \`contact\` VARCHAR(80) NOT NULL DEFAULT '',
+    \`createdAt\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (\`id\`),
+    KEY \`gym_suggestions_createdAt_idx\` (\`createdAt\`)
+  ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
 ];
 
 function safeDbMessage(err: unknown): string {

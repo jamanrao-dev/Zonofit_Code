@@ -8,6 +8,9 @@ const express_validator_1 = require("express-validator");
 const prisma_1 = __importDefault(require("../lib/prisma"));
 const auth_1 = require("../middleware/auth");
 const earlyAccess_1 = require("../lib/earlyAccess");
+const gymSuggestions_1 = require("../lib/gymSuggestions");
+const mail_1 = require("../lib/mail");
+const rateLimit_1 = require("../lib/rateLimit");
 const router = (0, express_1.Router)();
 function feedbackDb() {
     return prisma_1.default.featureFeedback;
@@ -80,6 +83,42 @@ router.post("/city-vote", [
         success: true,
         message: `Thank you! Your vote for ${city} has been recorded.`,
     });
+});
+function clientKey(req) {
+    const header = req.headers["x-forwarded-for"];
+    const first = Array.isArray(header) ? header[0] : header?.split(",")[0];
+    const raw = (first || req.ip || "unknown").trim();
+    return raw.replace(/[^\w.:-]/g, "").slice(0, 64) || "unknown";
+}
+// POST /api/feedback/gym-suggestion (Public endpoint used by zonofit.com/find-gym)
+router.post("/gym-suggestion", async (req, res) => {
+    try {
+        let allowed = true;
+        try {
+            allowed = await (0, rateLimit_1.rateLimit)(`gym-suggest-ip:${clientKey(req)}`, 120, 10 * 60 * 1000);
+        }
+        catch {
+            allowed = true;
+        }
+        if (!allowed) {
+            res.status(429).json({ ok: false, error: "TooManyRequests", message: "Too many tries. Please wait a few minutes." });
+            return;
+        }
+        const parsed = (0, gymSuggestions_1.parseGymSuggestion)(req.body);
+        if (!parsed.ok) {
+            res.status(422).json({ ok: false, error: "ValidationError", message: parsed.message });
+            return;
+        }
+        await (0, gymSuggestions_1.saveGymSuggestion)(parsed.suggestion);
+        void (0, mail_1.sendInboxNotice)(`New gym suggestion - ${parsed.suggestion.gymName} (${parsed.suggestion.area})`, (0, gymSuggestions_1.suggestionInboxMessage)(parsed.suggestion)).catch((err) => {
+            console.error("[GymSuggestion] Failed to send email notice:", err instanceof Error ? err.message : "error");
+        });
+        res.json({ ok: true });
+    }
+    catch (err) {
+        console.error("[GymSuggestion] Failed to save suggestion:", err instanceof Error ? err.message : "error");
+        res.status(500).json({ ok: false, error: "ServerError", message: "Something went wrong. Please try again in a moment." });
+    }
 });
 exports.default = router;
 //# sourceMappingURL=feedback.js.map

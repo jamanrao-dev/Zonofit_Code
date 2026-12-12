@@ -3,6 +3,9 @@ import { body, validationResult } from "express-validator";
 import prisma from "../lib/prisma";
 import { requireAuth } from "../middleware/auth";
 import { memberEntries, normalizeVote, spotForUser, ideasShared, canonicalFeature } from "../lib/earlyAccess";
+import { parseGymSuggestion, saveGymSuggestion, suggestionInboxMessage } from "../lib/gymSuggestions";
+import { sendInboxNotice } from "../lib/mail";
+import { rateLimit } from "../lib/rateLimit";
 
 const router = Router();
 
@@ -103,5 +106,48 @@ router.post(
     });
   }
 );
+
+function clientKey(req: Request): string {
+  const header = req.headers["x-forwarded-for"];
+  const first = Array.isArray(header) ? header[0] : header?.split(",")[0];
+  const raw = (first || req.ip || "unknown").trim();
+  return raw.replace(/[^\w.:-]/g, "").slice(0, 64) || "unknown";
+}
+
+// POST /api/feedback/gym-suggestion (Public endpoint used by zonofit.com/find-gym)
+router.post("/gym-suggestion", async (req: Request, res: Response): Promise<void> => {
+  try {
+    let allowed = true;
+    try {
+      allowed = await rateLimit(`gym-suggest-ip:${clientKey(req)}`, 120, 10 * 60 * 1000);
+    } catch {
+      allowed = true;
+    }
+    if (!allowed) {
+      res.status(429).json({ ok: false, error: "TooManyRequests", message: "Too many tries. Please wait a few minutes." });
+      return;
+    }
+
+    const parsed = parseGymSuggestion(req.body);
+    if (!parsed.ok) {
+      res.status(422).json({ ok: false, error: "ValidationError", message: parsed.message });
+      return;
+    }
+
+    await saveGymSuggestion(parsed.suggestion);
+
+    void sendInboxNotice(
+      `New gym suggestion - ${parsed.suggestion.gymName} (${parsed.suggestion.area})`,
+      suggestionInboxMessage(parsed.suggestion)
+    ).catch((err) => {
+      console.error("[GymSuggestion] Failed to send email notice:", err instanceof Error ? err.message : "error");
+    });
+
+    res.json({ ok: true });
+  } catch (err: unknown) {
+    console.error("[GymSuggestion] Failed to save suggestion:", err instanceof Error ? err.message : "error");
+    res.status(500).json({ ok: false, error: "ServerError", message: "Something went wrong. Please try again in a moment." });
+  }
+});
 
 export default router;
