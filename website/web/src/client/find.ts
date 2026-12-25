@@ -146,20 +146,35 @@ async function show(node: HTMLElement): Promise<void> {
 
 type LiveGymPriceMap = Map<string, number>;
 const liveGymPrices: LiveGymPriceMap = new Map();
-if (typeof location !== 'undefined' && location.protocol.startsWith('http')) {
-  void fetch('/api/gyms', { headers: { Accept: 'application/json' } })
-    .then(r => (r.ok ? r.json() : null))
-    .then((payload: { gyms?: Array<{ id?: string; name?: string; monthlyPrice?: number | null }> } | null) => {
-      if (!payload || !Array.isArray(payload.gyms)) return;
-      for (const g of payload.gyms) {
-        if (typeof g.monthlyPrice === 'number' && g.monthlyPrice > 0) {
-          if (g.id) liveGymPrices.set(g.id, g.monthlyPrice);
-          if (g.name) liveGymPrices.set(g.name.toLowerCase(), g.monthlyPrice);
+let livePricesPromise: Promise<void> | null = null;
+
+function loadLiveGymPrices(): Promise<void> {
+  if (livePricesPromise) return livePricesPromise;
+  if (typeof location === 'undefined' || !location.protocol.startsWith('http')) {
+    livePricesPromise = Promise.resolve();
+    return livePricesPromise;
+  }
+  const urls = ['/api/gyms', 'https://api.zonofit.com/api/gyms'];
+  livePricesPromise = (async () => {
+    for (const url of urls) {
+      try {
+        const r = await fetch(url, { headers: { Accept: 'application/json' } });
+        if (!r.ok) continue;
+        const payload = (await r.json()) as { gyms?: Array<{ id?: string; name?: string; monthlyPrice?: number | null }> } | null;
+        if (!payload || !Array.isArray(payload.gyms)) continue;
+        for (const g of payload.gyms) {
+          if (typeof g.monthlyPrice === 'number' && g.monthlyPrice > 0) {
+            if (g.id) liveGymPrices.set(g.id, g.monthlyPrice);
+            if (g.name) liveGymPrices.set(g.name.toLowerCase(), g.monthlyPrice);
+          }
         }
-      }
-    })
-    .catch(() => {});
+        if (liveGymPrices.size > 0) break;
+      } catch { /* try next */ }
+    }
+  })();
+  return livePricesPromise;
 }
+void loadLiveGymPrices();
 
 function roundTo(x: number, step: number): number {
   return step * Math.floor(x / step + 0.5);
@@ -207,7 +222,7 @@ function computeGymPlans(M: number) {
 
 let activeInlinePanel: HTMLElement | null = null;
 let activeSelectedCard: HTMLElement | null = null;
-function openInlinePlans(li: HTMLElement, g: ViewGym): void {
+async function openInlinePlans(li: HTMLElement, g: ViewGym): Promise<void> {
   if (activeSelectedCard) {
     activeSelectedCard.classList.remove('is-selected');
     activeSelectedCard = null;
@@ -220,6 +235,7 @@ function openInlinePlans(li: HTMLElement, g: ViewGym): void {
   }
   li.classList.add('is-selected');
   activeSelectedCard = li;
+  if (liveGymPrices.size === 0) await loadLiveGymPrices();
   const M = liveGymPrices.get(g.id) ?? liveGymPrices.get(g.name.toLowerCase()) ?? 3000;
   const data = computeGymPlans(M);
   let mode: 'trial' | 'membership' = 'membership';
