@@ -227,7 +227,7 @@ if (typeof document !== 'undefined') {
     if (!activeInlinePanel) return;
     const target = e.target as HTMLElement | null;
     if (!target) return;
-    if (activeInlinePanel.contains(target) || target.closest('.card')) return;
+    if (activeInlinePanel.contains(target) || target.closest('.gym, .card')) return;
     activeInlinePanel.remove();
     activeInlinePanel = null;
     if (activeSelectedCard) {
@@ -404,7 +404,8 @@ function gymCard(g: ViewGym, i: number): HTMLElement {
   li.style.cursor = 'pointer';
   li.addEventListener('click', (e) => {
     if ((e.target as HTMLElement | null)?.closest('a, button')) return;
-    openInlinePlans(li, g);
+    e.stopPropagation();
+    void openInlinePlans(li, g);
   });
   return li;
 }
