@@ -222,6 +222,20 @@ function computeGymPlans(M: number) {
 
 let activeInlinePanel: HTMLElement | null = null;
 let activeSelectedCard: HTMLElement | null = null;
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', (e) => {
+    if (!activeInlinePanel) return;
+    const target = e.target as HTMLElement | null;
+    if (!target) return;
+    if (activeInlinePanel.contains(target) || target.closest('.card')) return;
+    activeInlinePanel.remove();
+    activeInlinePanel = null;
+    if (activeSelectedCard) {
+      activeSelectedCard.classList.remove('is-selected');
+      activeSelectedCard = null;
+    }
+  });
+}
 async function openInlinePlans(li: HTMLElement, g: ViewGym): Promise<void> {
   if (activeSelectedCard) {
     activeSelectedCard.classList.remove('is-selected');

@@ -410,3 +410,11 @@ html:active-view-transition .search { animation: none; }
     scroll-snap-align: start;
   }
 }
+
+@keyframes zf-sheet-in {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.zf-plans-panel {
+  animation: zf-sheet-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
