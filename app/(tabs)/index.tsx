@@ -269,6 +269,11 @@ export default function HomeScreen() {
       return;
     }
 
+    if (!isOnboarded && !userPrimaryGymId) {
+      openGymPick();
+      return;
+    }
+
     if (bookingStatus !== "Not Booked") {
       Alert.alert(
         "Active Booking Exists",
@@ -294,7 +299,7 @@ export default function HomeScreen() {
 
     if (!userPrimaryGymId) {
       if (!useAuthStore.getState().isOnboarded) {
-        openSignedInEntry(router);
+        openGymPick();
         return;
       }
       if (token) void useUserStore.getState().fetchProfile(token);
@@ -634,7 +639,7 @@ export default function HomeScreen() {
               disabled={opening === "gym" || (!isGuest && !isGymPending && bookingStatus === "Booked" && opening === "pass")}
               onPress={
                 !isGuest && !isOnboarded
-                  ? () => openSignedInEntry(router)
+                  ? openGymPick
                   : isGuest 
                   ? openGymPick 
                   : isGymPending
