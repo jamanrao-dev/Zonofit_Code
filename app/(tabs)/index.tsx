@@ -770,7 +770,7 @@ export default function HomeScreen() {
               <View>
                 <Text style={homeStyles.journeyLab}>12-Month Journey Progress</Text>
                 <Text style={homeStyles.journeyMonth}>
-                  Month {membershipInfo?.cycleNumber ?? currentMonth ?? 1}{" "}
+                  Month {cycleNum}{" "}
                   <Text style={homeStyles.journeyMonthSub}>/ 12</Text>
                 </Text>
               </View>
@@ -782,7 +782,7 @@ export default function HomeScreen() {
             {/* 12 Segments */}
             <View style={homeStyles.seg}>
               {Array.from({ length: 12 }).map((_, i) => {
-                const active = i < (membershipInfo?.cycleNumber ?? currentMonth ?? 1);
+                const active = i < cycleNum;
                 return (
                   <View 
                     key={i} 
