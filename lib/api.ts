@@ -181,6 +181,13 @@ export async function apiFetch(path: string, options: RequestOptions = {}): Prom
               : response.status >= 500
               ? "Server is temporarily unavailable. Please try again in a moment."
               : `Request failed with status ${response.status}. Please try again.`;
+        } else if (
+          typeof errorMessage === "string" &&
+          (/prisma\.\$?queryRaw/i.test(errorMessage) ||
+            /Raw query failed/i.test(errorMessage) ||
+            /Unknown column/i.test(errorMessage))
+        ) {
+          errorMessage = "Something went wrong on our end. Please try again.";
         }
         if (data?.error === "ValidationError" && Array.isArray(data?.details) && data.details.length > 0) {
           errorMessage = data.details[0].msg || errorMessage;
