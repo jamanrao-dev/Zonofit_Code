@@ -171,7 +171,9 @@ export default function HomeScreen() {
     : (userPrimaryGymName || selectedGymName || user?.primaryGym || "Your Primary Gym");
 
   const hasActiveMembership = Boolean(membershipInfo && membershipInfo.status === "ACTIVE");
-  const cycleNum = hasActiveMembership ? (membershipInfo?.cycleNumber || currentMonth || 0) : 0;
+  const planType = (membershipInfo as any)?.planType;
+  const isTrialPass = planType === "DAY_PASS" || planType === "WEEKLY_PASS";
+  const cycleNum = hasActiveMembership && !isTrialPass ? (membershipInfo?.cycleNumber || currentMonth || 0) : 0;
   const mandatoryVisits = hasActiveMembership ? (membershipInfo?.mandatoryVisits || 10) : 0;
   const visitsLeft = typeof visitsRemaining === "number" && visitsRemaining <= mandatoryVisits
     ? Math.max(0, visitsRemaining)
