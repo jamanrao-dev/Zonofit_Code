@@ -354,11 +354,15 @@ async function openInlinePlans(li: HTMLElement, g: ViewGym): Promise<void> {
 
   panel.append(header, toggle, grid, calcStrip, details);
 
-  const parent = li.parentElement;
-  const siblings = parent ? Array.from(parent.children).filter(el => el !== panel) : [];
-  const idx = siblings.indexOf(li);
-  const rowEnd = idx >= 0 && idx % 2 === 0 && siblings[idx + 1] ? siblings[idx + 1] : li;
-  rowEnd.insertAdjacentElement('afterend', panel);
+  if (typeof window !== 'undefined' && window.innerWidth <= 720) {
+    document.body.append(panel);
+  } else {
+    const parent = li.parentElement;
+    const siblings = parent ? Array.from(parent.children).filter(el => el !== panel) : [];
+    const idx = siblings.indexOf(li);
+    const rowEnd = idx >= 0 && idx % 2 === 0 && siblings[idx + 1] ? siblings[idx + 1] : li;
+    rowEnd.insertAdjacentElement('afterend', panel);
+  }
   activeInlinePanel = panel;
 }
 
