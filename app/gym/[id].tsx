@@ -14,6 +14,7 @@ import { saveOnboardingDraft } from '@/lib/onboardingDraft';
 import { gymPhotoUrls, httpUrl, stringList } from '@/lib/gymPhotos';
 import BookingConfirmedModal from '@/components/BookingConfirmedModal';
 import BookingModal from '@/components/BookingModal';
+import { GymPlansModal } from '@/components/GymPlansModal';
 
 const { width } = Dimensions.get('window');
 
@@ -96,6 +97,7 @@ export default function GymDetailScreen() {
   const [live, setLive] = useState<PublicGym | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [showBookingModal, setShowBookingModal] = useState(false);
+  const [showPlansModal, setShowPlansModal] = useState(false);
   const [showConfirmedModal, setShowConfirmedModal] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const lightboxScrollRef = useRef<ScrollView>(null);
@@ -482,12 +484,16 @@ export default function GymDetailScreen() {
                   {typeof live.availableSlots === "number" ? `${live.availableSlots} open today` : "Check times when you book"}
                 </Text>
               </View>
-              <View style={{ backgroundColor: '#F0FDF4', paddingHorizontal: 18, paddingVertical: 12, borderRadius: 14, alignItems: 'center', minWidth: 108 }}>
+              <Pressable
+                onPress={() => setShowPlansModal(true)}
+                style={{ backgroundColor: '#F0FDF4', paddingHorizontal: 18, paddingVertical: 12, borderRadius: 14, alignItems: 'center', minWidth: 108, borderWidth: 1, borderColor: '#BBF7D0' }}
+              >
                 <Text style={{ fontSize: 14, fontWeight: '700', color: '#111827' }}>{visitCredits} credits</Text>
                 {typeof live.monthlyPrice === "number" && live.monthlyPrice > 0 && (
                   <Text style={{ fontSize: 12, color: '#4B5563', marginTop: 4 }}>₹{live.monthlyPrice.toLocaleString("en-IN")}/mo</Text>
                 )}
-              </View>
+                <Text style={{ fontSize: 11, fontWeight: '700', color: '#1F7A3E', marginTop: 4 }}>View Plans ›</Text>
+              </Pressable>
             </View>
           )}
         </View>
@@ -694,6 +700,28 @@ export default function GymDetailScreen() {
             setShowConfirmedModal(false);
             setConfirmedBookingData(null);
             router.replace("/(tabs)");
+          }}
+        />
+      )}
+
+      {live && (
+        <GymPlansModal
+          visible={showPlansModal}
+          gymName={live.name}
+          gymArea={live.city || live.landmark || undefined}
+          monthlyPrice={typeof live.monthlyPrice === "number" && live.monthlyPrice > 0 ? live.monthlyPrice : 1500}
+          onClose={() => setShowPlansModal(false)}
+          onSelectPlan={(plan) => {
+            setShowPlansModal(false);
+            ackPush(router, {
+              pathname: "/onboarding/order-summary",
+              params: {
+                gymId: live.id,
+                gymName: live.name,
+                price: String(typeof live.monthlyPrice === "number" && live.monthlyPrice > 0 ? live.monthlyPrice : 1500),
+                planType: plan.tier,
+              },
+            } as any);
           }}
         />
       )}
