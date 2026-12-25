@@ -410,7 +410,7 @@ router.post(
 
 // POST /api/auth/google
 // Accepts only a Google ID token. An email typed into the app is not proof of identity.
-router.post("/google", async (req: Request, res: Response): Promise<void> => {
+router.post("/google", optionalAuth, async (req: Request, res: Response): Promise<void> => {
   try {
     const { idToken, referralCode: inputRefCode } = req.body || {};
     if (!idToken || typeof idToken !== "string") {
@@ -446,6 +446,41 @@ router.post("/google", async (req: Request, res: Response): Promise<void> => {
     const googlePicture = typeof google.picture === "string" && google.picture.startsWith("https://") ? google.picture : null;
 
     const existingUser = await prisma.user.findUnique({ where: { email } });
+
+    if (!existingUser && req.dbUserId) {
+      const signedIn = await prisma.user.findUnique({ where: { id: req.dbUserId } });
+      if (signedIn && signedIn.email.endsWith("@zonofit.com")) {
+        const linked = await prisma.user.update({
+          where: { id: signedIn.id },
+          data: {
+            email,
+            ...(googlePicture && (!signedIn.avatarUrl || signedIn.avatarUrl.includes("api.dicebear.com"))
+              ? { avatarUrl: googlePicture }
+              : {}),
+            ...(google.name && (!signedIn.name || signedIn.name === "ZonoFit Member" || signedIn.name === "Google User")
+              ? { name: google.name }
+              : {}),
+          },
+          include: { wallet: true, membership: true },
+        });
+        const token = signToken({ dbUserId: linked.id, phone: linked.phone || undefined });
+        const isOnboarded = memberIsOnboarded(linked);
+        res.json({
+          token,
+          user: {
+            id: linked.id,
+            username: linked.name,
+            phone: linked.phone || "",
+            email: linked.email,
+            authMethod: "google",
+            isOnboarded,
+            primaryGymId: linked.membership?.primaryGymId || null,
+          },
+          isOnboarded,
+        });
+        return;
+      }
+    }
     
     if (existingUser && existingUser.isSuspended) {
       res.status(403).json({ error: "AccountSuspended", message: "Your account has been suspended by an administrator." });
