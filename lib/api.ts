@@ -174,6 +174,14 @@ export async function apiFetch(path: string, options: RequestOptions = {}): Prom
 
       if (!response.ok) {
         let errorMessage = data?.message || data?.error || `Request failed with status ${response.status}`;
+        if (typeof errorMessage === "string" && /<(!DOCTYPE|html|head|body)\b/i.test(errorMessage)) {
+          errorMessage =
+            response.status === 503
+              ? "Server is temporarily busy. Please try again in a moment."
+              : response.status >= 500
+              ? "Server is temporarily unavailable. Please try again in a moment."
+              : `Request failed with status ${response.status}. Please try again.`;
+        }
         if (data?.error === "ValidationError" && Array.isArray(data?.details) && data.details.length > 0) {
           errorMessage = data.details[0].msg || errorMessage;
         }
