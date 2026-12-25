@@ -118,9 +118,9 @@ function AuthGate() {
         return;
       }
 
-      // Signed in, but the membership is not finished. Gym detail stays put so Next can
-      // save the primary gym. Everywhere else reopens the screen they left.
-      if (firstSegment === "gym") return;
+      // Signed in, but the membership is not finished: only redirect from root or (auth)
+      // so the user can freely navigate tabs, onboarding, gym, and checkout screens.
+      if (!inAuthGroup && firstSegment !== undefined) return;
       openSignedInEntry(router);
     }
   }, [isLoaded, isSignedIn, isOnboarded, isGuest, isGuestExpired, segments]);
