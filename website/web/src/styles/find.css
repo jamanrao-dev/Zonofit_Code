@@ -384,3 +384,29 @@ html:active-view-transition .search { animation: none; }
   border-color: #0a3d25 !important;
   color: #ffffff !important;
 }
+
+@media (max-width: 720px) {
+  .zf-plans-panel {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    max-height: 86vh;
+    overflow-y: auto;
+    border-radius: 26px 26px 0 0;
+    box-shadow: 0 -12px 40px rgba(15, 28, 20, 0.22);
+    padding: 20px 18px 28px;
+  }
+  .zf-plans-grid {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 12px;
+    padding-bottom: 4px;
+  }
+  .zf-plan-card {
+    flex: 0 0 78%;
+    scroll-snap-align: start;
+  }
+}
