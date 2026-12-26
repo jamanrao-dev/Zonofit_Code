@@ -183,9 +183,10 @@ router.post(
         appliedCouponId = coupon.id;
       }
 
-      // 4. A plan visit is used first, at any gym. Credits start only after those visits are gone.
-      const isPlanVisit = membership.primaryGymVisits > 0;
-      const paysHostingGym = isPlanVisit && membership.primaryGymId !== gym.id;
+      // 4. Mandatory primary-gym visits only apply at the user's primary gym. Other gyms always use credits.
+      const isPrimaryGymBooking = Boolean(membership.primaryGymId && membership.primaryGymId === gym.id);
+      const isPlanVisit = isPrimaryGymBooking && membership.primaryGymVisits > 0;
+      const paysHostingGym = false;
 
       let wallet = await tx.creditWallet.findUnique({
         where: { userId: req.dbUserId! },
