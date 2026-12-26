@@ -189,14 +189,28 @@ async function findCreatorRow(raw: string): Promise<CreatorRow | null> {
   if (aliases.length === 0) return null;
   const preferred = aliases[0];
   const alternate = aliases[1] ?? aliases[0];
-  const rows = await prisma.$queryRaw<CreatorRow[]>`
-    SELECT id, code, creatorName, city, discountPercent, commissionPercent, isActive, expiresAt, allowedPlanTypes
-    FROM creator_codes
-    WHERE code = ${preferred} OR code = ${alternate}
-    ORDER BY CASE WHEN code = ${preferred} THEN 0 ELSE 1 END
-    LIMIT 1
-  `;
-  return rows[0] ?? null;
+  try {
+    const rows = await prisma.$queryRaw<CreatorRow[]>`
+      SELECT id, code, creatorName, city, discountPercent, commissionPercent, isActive, expiresAt, allowedPlanTypes
+      FROM creator_codes
+      WHERE code = ${preferred} OR code = ${alternate}
+      ORDER BY CASE WHEN code = ${preferred} THEN 0 ELSE 1 END
+      LIMIT 1
+    `;
+    return rows[0] ?? null;
+  } catch (err: any) {
+    if (String(err?.message || "").includes("allowedPlanTypes")) {
+      const rows = await prisma.$queryRaw<CreatorRow[]>`
+        SELECT id, code, creatorName, city, discountPercent, commissionPercent, isActive, expiresAt
+        FROM creator_codes
+        WHERE code = ${preferred} OR code = ${alternate}
+        ORDER BY CASE WHEN code = ${preferred} THEN 0 ELSE 1 END
+        LIMIT 1
+      `;
+      return rows[0] ?? null;
+    }
+    throw err;
+  }
 }
 
 function snapshotFromRow(row: CreatorRow, billPaise: number): CreatorSnapshot {
