@@ -275,27 +275,6 @@ export default function ShopHomeScreen() {
               <Text style={heroStyles.planDetailsLink}>View plan details</Text>
             </Pressable>
           </View>
-
-          {/* ─── 3-Column Included Benefits Card (.inc Exact Match) ─── */}
-          <View style={heroStyles.incCard}>
-            <View style={heroStyles.incCol}>
-              <Ionicons name="calendar-outline" size={20} color="#1F7A3F" />
-              <Text style={heroStyles.incBold}>30 days</Text>
-              <Text style={heroStyles.incSub}>of access</Text>
-            </View>
-            <View style={heroStyles.incDivider} />
-            <View style={heroStyles.incCol}>
-              <Ionicons name="barbell-outline" size={20} color="#1F7A3F" />
-              <Text style={heroStyles.incBold}>{includedVisits} visits</Text>
-              <Text style={heroStyles.incSub}>included</Text>
-            </View>
-            <View style={heroStyles.incDivider} />
-            <View style={heroStyles.incCol}>
-              <Ionicons name="sparkles-outline" size={20} color="#1F7A3F" />
-              <Text style={heroStyles.incBold}>Rest as credits</Text>
-              <Text style={heroStyles.incSub}>use anywhere</Text>
-            </View>
-          </View>
         </View>
 
         {waiting ? (
