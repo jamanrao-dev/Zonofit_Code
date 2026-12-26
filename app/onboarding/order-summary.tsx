@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter, useLocalSearchParams } from "expo-router";
+import { GymPlansModal } from "@/components/GymPlansModal";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useGuestStore } from "@/store/useGuestStore";
@@ -169,6 +170,7 @@ export default function OrderSummaryScreen() {
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [repricing, setRepricing] = useState(false);
   const [applyingCode, setApplyingCode] = useState(false);
+  const [showPlansModal, setShowPlansModal] = useState(false);
   const [liveGym, setLiveGym] = useState<{
     name?: string;
     address?: string;
@@ -538,6 +540,23 @@ export default function OrderSummaryScreen() {
               ? "Your gym. Your progress. Start your fitness experience." 
               : "Your gym. Your progress. Same great experience."}
           </Text>
+          <Pressable
+            onPress={() => setShowPlansModal(true)}
+            style={{
+              marginTop: 10,
+              alignSelf: "flex-start",
+              backgroundColor: "#F0FDF4",
+              borderWidth: 1,
+              borderColor: "#BBF7D0",
+              borderRadius: 10,
+              paddingHorizontal: 12,
+              paddingVertical: 7,
+            }}
+          >
+            <Text style={{ fontSize: 12, fontWeight: "700", color: "#1F7A3F" }}>
+              View other plans (Day, Weekly, 3-Month, 6-Month) ›
+            </Text>
+          </Pressable>
         </View>
 
         {/* Breakdown Section: Mandatory Visits + Wallet Credits */}
@@ -814,6 +833,16 @@ export default function OrderSummaryScreen() {
         visible={isAddressModalOpen}
         onClose={() => setIsAddressModalOpen(false)}
         initialAddress={selectedAddress}
+      />
+      <GymPlansModal
+        visible={showPlansModal}
+        gymName={liveGym?.name || params.gymName || "Selected Gym"}
+        monthlyPrice={Number(params.price) > 0 ? Number(params.price) : 1500}
+        onClose={() => setShowPlansModal(false)}
+        onSelectPlan={(plan) => {
+          setShowPlansModal(false);
+          router.setParams({ planType: plan.tier } as any);
+        }}
       />
     </SafeAreaView>
   );
