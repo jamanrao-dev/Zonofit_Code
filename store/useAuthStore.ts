@@ -560,8 +560,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         throw new Error("Google did not return a verified account.");
       }
 
+      const currentToken = get().token;
       const data = await apiFetch("/api/auth/google", {
         method: "POST",
+        ...(currentToken ? { token: currentToken } : {}),
         body: JSON.stringify({
           idToken,
           ...(referralCode ? { referralCode } : {}),
