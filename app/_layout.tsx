@@ -112,8 +112,15 @@ function AuthGate() {
         return;
       }
 
-      // Mobile number is strictly mandatory before the rest of the app
-      if (!hasPhone) {
+      // Mobile number, real email (not synthetic @zonofit.com), and real name are strictly mandatory
+      const displayName = (user as any)?.fullName || (user as any)?.name;
+      const needsProfileCompletion =
+        !hasPhone ||
+        !user?.email ||
+        user.email.endsWith("@zonofit.com") ||
+        !displayName ||
+        displayName === "ZONOFIT MEMBER";
+      if (needsProfileCompletion) {
         router.replace("/(auth)/create-account" as any);
         return;
       }
