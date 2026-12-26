@@ -469,7 +469,19 @@ export default function CreateAccountScreen() {
                   }}
                 />
                 {phoneVerified ? (
-                  <Text style={styles.verified}>✓ Verified</Text>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                    <Text style={styles.verified}>✓ Verified</Text>
+                    <Pressable
+                      onPress={() => {
+                        setPhoneVerified(false);
+                        setPhoneOtpOpen(false);
+                        setPhoneCode("");
+                        setPhoneHint("Enter a new 10-digit mobile number.");
+                      }}
+                    >
+                      <Text style={{ fontSize: 12, fontWeight: "700", color: "#1F7A3F" }}>Change</Text>
+                    </Pressable>
+                  </View>
                 ) : (
                   <Pressable
                     style={[styles.chip, (!phoneOk || phoneBusy) && styles.chipDisabled]}
@@ -538,7 +550,20 @@ export default function CreateAccountScreen() {
                   }}
                 />
                 {emailVerified ? (
-                  <Text style={styles.verified}>✓ Verified</Text>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                    <Text style={styles.verified}>✓ Verified</Text>
+                    <Pressable
+                      onPress={() => {
+                        setEmailVerified(false);
+                        setEmailFromGoogle(false);
+                        setEmailOtpOpen(false);
+                        setEmailCode("");
+                        setEmailHint("Enter a new email address.");
+                      }}
+                    >
+                      <Text style={{ fontSize: 12, fontWeight: "700", color: "#1F7A3F" }}>Change</Text>
+                    </Pressable>
+                  </View>
                 ) : (
                   <Pressable
                     style={[styles.chip, (!emailOk || emailBusy) && styles.chipDisabled]}
