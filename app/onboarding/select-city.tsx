@@ -378,7 +378,10 @@ export default function SelectCityScreen() {
         {showHome && (
           <View>
             <Text style={styles.sec}>Live now</Text>
-            <Pressable style={styles.home} onPress={() => setSheet({ kind: "home" })}>
+            <Pressable
+              style={styles.home}
+              onPress={() => ackPush(router, { pathname: "/onboarding/choose-gym", params: { city: "Udaipur" } } as any)}
+            >
               <View style={styles.mark}>
                 <CityMark name="Udaipur" selected={true} size={44} />
               </View>
