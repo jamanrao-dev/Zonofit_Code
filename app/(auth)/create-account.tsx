@@ -339,7 +339,7 @@ export default function CreateAccountScreen() {
         setPhone(savedPhone);
         setPhoneVerified(true);
         setPhoneHint("");
-      } else {
+      } else if (!phoneVerified) {
         setPhoneVerified(false);
         setPhoneHint("Needed for gym check-in and passes.");
       }
