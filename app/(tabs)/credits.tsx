@@ -264,9 +264,11 @@ export default function CreditsScreen() {
   const isExpired = membershipInfo
     ? membershipInfo.isExpired || membershipInfo.status === "EXPIRED"
     : false;
-  const isMembershipActive = membershipInfo
-    ? !membershipInfo.isExpired && (membershipInfo.status === "ACTIVE" || membershipInfo.status === "Active")
-    : isUserActive;
+  const isMembershipActive = Boolean(
+    membershipInfo &&
+      !membershipInfo.isExpired &&
+      (membershipInfo.status === "ACTIVE" || membershipInfo.status === "Active")
+  );
 
   const displayCredits = credits;
   const easedCredits = useEase(displayCredits, 1100);
@@ -289,16 +291,22 @@ export default function CreditsScreen() {
     ? membershipInfo.gymName
     : userPrimaryGymName || (hasMembership ? "Your gym" : "No gym selected");
 
-  const cycleNumber = membershipInfo?.cycleNumber ?? (hasMembership ? 1 : 0);
+  const isTrialPass =
+    (membershipInfo as any)?.planType === "DAY_PASS" ||
+    (membershipInfo as any)?.planType === "WEEKLY_PASS";
+  const cycleNumber = isMembershipActive && !isTrialPass ? (membershipInfo?.cycleNumber ?? 0) : 0;
   const maxCycles = membershipInfo?.maxCycles ?? 12;
-  const cyclesRemaining = membershipInfo?.cyclesRemaining ?? (hasMembership ? Math.max(0, maxCycles - cycleNumber) : maxCycles);
-  const defaultMandatory = cycleNumber >= 5 ? 15 : 10;
-  const mandatoryVisits = membershipInfo?.mandatoryVisits ?? defaultMandatory;
-  const mandatoryVisitsRemaining = typeof visitsRemaining === "number" && visitsRemaining <= mandatoryVisits
-    ? Math.max(0, visitsRemaining)
-    : (typeof membershipInfo?.mandatoryVisitsRemaining === "number"
-        ? Math.min(mandatoryVisits, Math.max(0, membershipInfo.mandatoryVisitsRemaining))
-        : Math.max(0, mandatoryVisits - (bookingStatus === "Booked" && (bookedCost === 0 || bookedCost === undefined) ? 1 : 0)));
+  const cyclesRemaining = isMembershipActive && !isTrialPass
+    ? (membershipInfo?.cyclesRemaining ?? Math.max(0, maxCycles - cycleNumber))
+    : maxCycles;
+  const mandatoryVisits = isMembershipActive ? (membershipInfo?.mandatoryVisits ?? 0) : 0;
+  const mandatoryVisitsRemaining = !isMembershipActive
+    ? 0
+    : typeof visitsRemaining === "number" && visitsRemaining <= mandatoryVisits
+      ? Math.max(0, visitsRemaining)
+      : (typeof membershipInfo?.mandatoryVisitsRemaining === "number"
+          ? Math.min(mandatoryVisits, Math.max(0, membershipInfo.mandatoryVisitsRemaining))
+          : Math.max(0, mandatoryVisits - (bookingStatus === "Booked" && (bookedCost === 0 || bookedCost === undefined) ? 1 : 0)));
 
   const completedVisits = Math.max(0, mandatoryVisits - mandatoryVisitsRemaining);
   const filledCycles = hasMembership ? Math.min(maxCycles, Math.max(0, cycleNumber)) : 0;
