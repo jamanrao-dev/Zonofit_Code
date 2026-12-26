@@ -447,6 +447,18 @@ router.post("/google", optionalAuth, async (req: Request, res: Response): Promis
 
     const existingUser = await prisma.user.findUnique({ where: { email } });
 
+    if (req.body?.verifyOnly === true) {
+      if (existingUser) {
+        res.status(409).json({
+          error: "AccountExists",
+          message: "An account with this email already exists. Please sign in.",
+        });
+        return;
+      }
+      res.json({ verified: true, email, name, picture: googlePicture });
+      return;
+    }
+
     if (!existingUser && req.dbUserId) {
       const signedIn = await prisma.user.findUnique({ where: { id: req.dbUserId } });
       if (signedIn && signedIn.email.endsWith("@zonofit.com")) {
